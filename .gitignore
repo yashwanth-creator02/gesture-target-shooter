@@ -232,3 +232,5 @@ Thumbs.db
 *.mp4
 *.avi
 *.gif
+# Random Files
+test/
