@@ -10,7 +10,10 @@ SCREEN_HEIGHT = 600
 BACKGROUND_COLOR = (0, 0, 0)
 TARGET_COLOR = (200, 50, 50)
 CROSSHAIR_COLOR = (50, 200, 50)
+BULLET_COLOR = (100, 100, 100)
 
-# TODO: target settings
+# TODO: target and bullet settings
 TARGET_RADIUS = 20
-TARGET_SPEED = 200  # pixels per second (conceptual)
+TARGET_SPEED = 100
+BULLET_RADIUS = 2
+BULLET_SPEED = TARGET_SPEED

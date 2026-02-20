@@ -18,17 +18,39 @@ class Renderer:
         self.screen.fill(const.BACKGROUND_COLOR)
 
     def draw_targets(self, targets):
-        # TODO: draw each target
+        """
+        Draw each target. If the target has been marked as 'hit',
+        render it with a visual feedback effect.
+        """
         for t in targets:
-            pygame.draw.circle(
-                self.screen, const.TARGET_COLOR, (int(t.x), int(t.y)), t.size
-            )
+            # Check if the target object has a 'hit' attribute set to True
+            # We use getattr in case the Target class hasn't implemented .hit yet
+            is_hit = getattr(t, "hit", False)
+
+            if is_hit:
+                # Visual Feedback: Draw a bright white circle to simulate a flash
+                pygame.draw.circle(
+                    self.screen,
+                    (255, 255, 255),  # Pure White flash
+                    (int(t.x), int(t.y)),
+                    t.size,
+                )
+            else:
+                # Normal Rendering
+                pygame.draw.circle(
+                    self.screen, const.TARGET_COLOR, (int(t.x), int(t.y)), t.size
+                )
 
     def draw_crosshair(self, x, y):
         # TODO: delegate to Crosshair
         self.crosshair.draw(self.screen, x, y)
 
-        pass
+    def draw_bullets(self, bullets):
+        # TODO: draw bullets
+        for b in bullets:
+            pygame.draw.circle(
+                self.screen, const.BULLET_COLOR, (int(b.x), int(b.y)), b.size
+            )
 
     def present(self):
         # TODO: update display

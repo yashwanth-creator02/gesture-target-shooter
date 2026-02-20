@@ -5,6 +5,7 @@ Application entry point.
 import pygame
 
 import utils.constants as const
+from game.bullet import Bullet
 from game.game_state import GameState
 from game.spawner import Spawner
 from input.hand_tracker import HandTracker
@@ -14,82 +15,78 @@ from rendering.renderer import Renderer
 def map_to_screen(nx, ny):
     """
     Map normalized hand coords to screen space.
+    Note: (1.0 - nx) mirrors the camera input for a more natural feel.
     """
-    # TODO: convert using SCREEN_WIDTH / HEIGHT
-    cx = nx * const.SCREEN_WIDTH
+    cx = (nx) * const.SCREEN_WIDTH
     cy = ny * const.SCREEN_HEIGHT
     return cx, cy
 
 
 def main():
-    # TODO: init pygame
     pygame.init()
 
-    # TODO: create screen
     screen = pygame.display.set_mode((const.SCREEN_WIDTH, const.SCREEN_HEIGHT))
+    pygame.display.set_caption("Hand-Tracked Target Shooter")
 
-    # TODO: create clock
     clock = pygame.time.Clock()
 
-    # TODO: init HandTracker
     tracker = HandTracker()
-
-    # TODO: init GameState
     gameState = GameState()
-
-    # TODO: init Spawner
     spawner = Spawner()
-
-    # TODO: init Renderer
     game_renderer = Renderer(screen)
 
+    prev_shoot = False
     running = True
 
     try:
         while running:
-            # TODO: handle quit events
+            # Event handling
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
 
-            # --- START FRAME ---
-            game_renderer.clear()
+            # Calculate Delta Time (seconds since last frame)
+            dt = clock.tick(60) / 1000.0
 
-            # TODO: compute dt
-            dt = clock.get_time() / 1000.0
-
-            # TODO: get hand input
+            # Process Hand Input
             input_state = tracker.get_input()
 
-            # TODO: update spawner and maybe add target
+            # Handle Spawning
             new_target = spawner.update(dt)
             if new_target:
                 gameState.add_target(new_target)
 
-            # TODO: update game state
+            # Update Game World Logic
             gameState.update(dt)
 
-            # TODO: render everything
+            # Rendering Phase
+            game_renderer.clear()
+
+            # Draw game objects
             game_renderer.draw_targets(gameState.targets)
+            # Ensure your renderer has this method to see the shots!
+            if hasattr(game_renderer, "draw_bullets"):
+                game_renderer.draw_bullets(gameState.bullets)
 
             if input_state:
-                # TODO: map aim to screen
-                cx, cy = map_to_screen(input_state["aim"][0], input_state["aim"][1])
+                cx, cy = map_to_screen(*input_state["aim"])
+                shoot_now = input_state["shoot"]
 
-                # DRAW CROSSHAIR (Only if hand is visible)
+                if shoot_now and not prev_shoot:
+                    bullet = Bullet(cx, cy)
+                    gameState.add_bullet(bullet)
+
+                prev_shoot = shoot_now
                 game_renderer.draw_crosshair(cx, cy)
             else:
-                pass
+                # Reset trigger state if hand is lost
+                prev_shoot = False
 
             game_renderer.present()
-
-            # Limit to 60 FPS
-            clock.tick(60)
 
     except KeyboardInterrupt:
         print("\nStopped by user...")
     finally:
-        # TODO: cleanup
         tracker.release()
         pygame.quit()
 
