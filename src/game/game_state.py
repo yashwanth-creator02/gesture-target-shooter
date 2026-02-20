@@ -9,6 +9,7 @@ class GameState:
     def __init__(self):
         self.targets = []
         self.bullets = []
+        self.score = 0
 
     def add_target(self, target):
         if target:
@@ -30,25 +31,31 @@ class GameState:
 
         # 2. Collision Detection (Bullet vs Target)
         # We use sets to track which objects to destroy
-        hit_targets = set()
         hit_bullets = set()
+
+        hit_occurred = False
 
         for b in self.bullets:
             for t in self.targets:
-                # Calculate distance between bullet center and target center
-                dist = help.get_distance(b.x, b.y, t.x, t.y)
+                if t.hit:
+                    continue
 
-                # Collision occurs if distance is less than sum of radii
+                dist = help.get_distance(b.x, b.y, t.x, t.y)
                 if dist < (b.size + t.size):
-                    t.hit = True
-                    hit_targets.add(t)
+                    t.on_hit()
                     hit_bullets.add(b)
+                    self.score += 1
+                    hit_occurred = True
+
         # 3. Filter and Cleanup
-        # We keep objects ONLY if they weren't hit AND aren't off-screen
+        # Keep targets if they are not hit OR if they are hit but timer > 0
         self.targets = [
-            t for t in self.targets if t not in hit_targets and not t.is_off_screen()
+            t
+            for t in self.targets
+            if (not t.hit or t.hit_timer > 0) and not t.is_off_screen()
         ]
 
         self.bullets = [
             b for b in self.bullets if b not in hit_bullets and not b.is_off_screen()
         ]
+        return hit_occurred

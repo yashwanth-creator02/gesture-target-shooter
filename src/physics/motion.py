@@ -1,5 +1,5 @@
 """
-Pure motion math.
+Moves an object upward in screen space (negative Y direction).
 """
 
 

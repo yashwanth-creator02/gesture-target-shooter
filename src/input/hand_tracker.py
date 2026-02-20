@@ -14,6 +14,8 @@ import math
 import cv2
 import mediapipe as mp
 
+import utils.constants as const
+
 
 class HandTracker:
     def __init__(self, camera_index: int = 0):
@@ -24,6 +26,8 @@ class HandTracker:
 
         # TODO: open webcam
         self.cap = cv2.VideoCapture(self.camera_index)
+        if not self.cap.isOpened():
+            raise RuntimeError("Could not open webcam")
 
         # TODO: initialize MediaPipe Hands
         self.mp_hands = mp.solutions.hands
@@ -60,7 +64,7 @@ class HandTracker:
         dist = math.sqrt(dist_x**2 + dist_y**2)
 
         # TODO: compare with threshold
-        if dist < 0.05:
+        if dist < const.PINCH_THRESHOLD:
             return True
 
         return False

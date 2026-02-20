@@ -13,6 +13,26 @@ class Renderer:
         self.screen = screen
         self.crosshair = ch()
 
+        pygame.font.init()
+        self.font = pygame.font.SysFont("Arial", 32, bold=True)
+
+        if const.ENABLE_SOUND:
+            try:
+                pygame.mixer.init()
+                self.shoot_sound = pygame.mixer.Sound("assets/sounds/shoot.wav")
+                self.hit_sound = pygame.mixer.Sound("assets/sounds/hit.wav")
+            except pygame.error:
+                self.shoot_sound = None
+                self.hit_sound = None
+
+    def play_shoot(self):
+        if self.shoot_sound:
+            self.shoot_sound.play()
+
+    def play_hit(self):
+        if self.hit_sound:
+            self.hit_sound.play()
+
     def clear(self):
         # TODO: fill background color
         self.screen.fill(const.BACKGROUND_COLOR)
@@ -25,9 +45,8 @@ class Renderer:
         for t in targets:
             # Check if the target object has a 'hit' attribute set to True
             # We use getattr in case the Target class hasn't implemented .hit yet
-            is_hit = getattr(t, "hit", False)
 
-            if is_hit:
+            if t.hit:
                 # Visual Feedback: Draw a bright white circle to simulate a flash
                 pygame.draw.circle(
                     self.screen,
@@ -51,6 +70,17 @@ class Renderer:
             pygame.draw.circle(
                 self.screen, const.BULLET_COLOR, (int(b.x), int(b.y)), b.size
             )
+
+    def draw_score(self, score):
+        """
+        Renders the current score to the top-left of the screen.
+        """
+        # 1. Create a text surface (text, antialias, color)
+        score_str = f"Score: {score}"
+        text_surface = self.font.render(score_str, True, (255, 255, 255))
+
+        # 2. Draw (blit) the surface onto the screen at (x, y) coordinates
+        self.screen.blit(text_surface, (20, 20))
 
     def present(self):
         # TODO: update display

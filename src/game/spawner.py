@@ -10,7 +10,7 @@ from game.target import Target
 
 class Spawner:
     def __init__(self):
-        self.spawn_rate = 1.5
+        self.spawn_rate = const.SPAWN_RATE
         self.spawn_timer = 0.0
 
     def update(self, dt):
@@ -20,7 +20,7 @@ class Spawner:
         self.spawn_timer += dt
 
         if self.spawn_timer >= self.spawn_rate:
-            self.spawn_timer = 0
+            self.spawn_timer -= self.spawn_rate
 
             x = random.randint(
                 const.TARGET_RADIUS, const.SCREEN_WIDTH - const.TARGET_RADIUS

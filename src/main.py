@@ -15,11 +15,10 @@ from rendering.renderer import Renderer
 def map_to_screen(nx, ny):
     """
     Map normalized hand coords to screen space.
-    Note: (1.0 - nx) mirrors the camera input for a more natural feel.
     """
-    cx = (nx) * const.SCREEN_WIDTH
-    cy = ny * const.SCREEN_HEIGHT
-    return cx, cy
+    nx = max(0.0, min(1.0, nx))
+    ny = max(0.0, min(1.0, ny))
+    return nx * const.SCREEN_WIDTH, ny * const.SCREEN_HEIGHT
 
 
 def main():
@@ -57,7 +56,9 @@ def main():
                 gameState.add_target(new_target)
 
             # Update Game World Logic
-            gameState.update(dt)
+            hit_occurred = gameState.update(dt)
+            if hit_occurred:
+                game_renderer.play_hit()
 
             # Rendering Phase
             game_renderer.clear()
@@ -67,6 +68,7 @@ def main():
             # Ensure your renderer has this method to see the shots!
             if hasattr(game_renderer, "draw_bullets"):
                 game_renderer.draw_bullets(gameState.bullets)
+            game_renderer.draw_score(gameState.score)
 
             if input_state:
                 cx, cy = map_to_screen(*input_state["aim"])
@@ -75,6 +77,9 @@ def main():
                 if shoot_now and not prev_shoot:
                     bullet = Bullet(cx, cy)
                     gameState.add_bullet(bullet)
+
+                    if hasattr(game_renderer, "play_shoot"):
+                        game_renderer.play_shoot()
 
                 prev_shoot = shoot_now
                 game_renderer.draw_crosshair(cx, cy)
