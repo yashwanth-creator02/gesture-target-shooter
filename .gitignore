@@ -231,6 +231,5 @@ Thumbs.db
 # Media outputs (if you record/debug later)
 *.mp4
 *.avi
-*.gif
 # Random Files
 test/
