@@ -10,31 +10,39 @@ from rendering.crosshair import Crosshair as ch
 
 class Renderer:
     def __init__(self, screen):
+        # Reference to the main Pygame display surface
         self.screen = screen
+        # Instance of the Crosshair class for UI rendering
         self.crosshair = ch()
 
+        # Initialize the font module and define the HUD text style
         pygame.font.init()
         self.font = pygame.font.SysFont("Arial", 32, bold=True)
 
+        # Optional audio initialization based on global settings
         if const.ENABLE_SOUND:
             try:
                 pygame.mixer.init()
+                # Load sound effects; fails gracefully if files are missing
                 self.shoot_sound = pygame.mixer.Sound("assets/sounds/shoot.wav")
                 self.hit_sound = pygame.mixer.Sound("assets/sounds/hit.wav")
             except pygame.error:
+                # Disable sounds if initialization fails
                 self.shoot_sound = None
                 self.hit_sound = None
 
     def play_shoot(self):
+        """Triggers the shooting sound effect."""
         if self.shoot_sound:
             self.shoot_sound.play()
 
     def play_hit(self):
+        """Triggers the target impact sound effect."""
         if self.hit_sound:
             self.hit_sound.play()
 
     def clear(self):
-        # TODO: fill background color
+        """Wipes the screen with the background color for the next frame."""
         self.screen.fill(const.BACKGROUND_COLOR)
 
     def draw_targets(self, targets):
@@ -55,17 +63,17 @@ class Renderer:
                     t.size,
                 )
             else:
-                # Normal Rendering
+                # Normal Rendering using the standard target color
                 pygame.draw.circle(
                     self.screen, const.TARGET_COLOR, (int(t.x), int(t.y)), t.size
                 )
 
     def draw_crosshair(self, x, y):
-        # TODO: delegate to Crosshair
+        """Renders the crosshair at the specified screen coordinates."""
         self.crosshair.draw(self.screen, x, y)
 
     def draw_bullets(self, bullets):
-        # TODO: draw bullets
+        """Iterates through active bullets and draws them as circles."""
         for b in bullets:
             pygame.draw.circle(
                 self.screen, const.BULLET_COLOR, (int(b.x), int(b.y)), b.size
@@ -83,5 +91,5 @@ class Renderer:
         self.screen.blit(text_surface, (20, 20))
 
     def present(self):
-        # TODO: update display
+        """Updates the full display surface to the screen."""
         pygame.display.flip()
