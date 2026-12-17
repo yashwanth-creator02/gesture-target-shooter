@@ -26,11 +26,17 @@ def map_to_screen(nx, ny):
     return nx * const.SCREEN_WIDTH, ny * const.SCREEN_HEIGHT
 
 
-def start_run(gameState, spawner, lives):
-    """Reset the world for a fresh run; returns the starting ammo count."""
-    gameState.reset(lives)
+def start_run(gameState, spawner, settings):
+    """Reset the world for a fresh run; returns the starting ammo count (None = infinite)."""
+    gameState.reset(settings.lives)
     spawner.reset()
-    return const.MAG_SIZE
+    return None if settings.infinite_ammo else const.MAG_SIZE
+
+
+def show_screen(menu, name):
+    """Keep the menu screen name in sync with the active screen."""
+    menu.screen = name
+    return name
 
 
 def main():
@@ -60,7 +66,7 @@ def main():
     # "main"/"options" show the menu; "playing" runs the game
     active_screen = "main"
     prev_shoot = False
-    ammo = const.MAG_SIZE
+    ammo = None if settings.infinite_ammo else const.MAG_SIZE
     hand_lost_time = 0.0
     running = True
 
@@ -72,13 +78,14 @@ def main():
                     running = False
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
-                        if active_screen == "options":
-                            menu.screen = "main"
-                            active_screen = "main"
+                        if active_screen == "lives":
+                            active_screen = show_screen(menu, "options")
+                        elif active_screen == "options":
+                            active_screen = show_screen(menu, "main")
                         else:
                             running = False
                     elif event.key == pygame.K_SPACE and active_screen == "playing" and gameState.game_over:
-                        ammo = start_run(gameState, spawner, settings.lives)
+                        ammo = start_run(gameState, spawner, settings)
                         prev_shoot = False
 
             # Calculate Delta Time (seconds since last frame)
@@ -105,11 +112,12 @@ def main():
 
             if active_screen == "playing":
                 if input_state and not gameState.game_over:
-                    if input_state["reload"]:
+                    if input_state["reload"] and ammo is not None:
                         ammo = const.MAG_SIZE
-                    if tap_now and ammo > 0:
+                    if tap_now and (ammo is None or ammo > 0):
                         gameState.add_bullet(Bullet(*aim))
-                        ammo -= 1
+                        if ammo is not None:
+                            ammo -= 1
                         game_renderer.play_shoot()
 
                 if not gameState.game_over and not paused:
@@ -130,18 +138,27 @@ def main():
                     action = hovered.action
                     if action == "play":
                         active_screen = "playing"
-                        ammo = start_run(gameState, spawner, settings.lives)
+                        ammo = start_run(gameState, spawner, settings)
                     elif action == "options":
-                        menu.screen = "options"
-                        active_screen = "options"
+                        active_screen = show_screen(menu, "options")
                     elif action == "lives":
-                        settings.cycle_lives()
+                        active_screen = show_screen(menu, "lives")
+                    elif action == "lives_up":
+                        settings.lives_up()
+                    elif action == "lives_down":
+                        settings.lives_down()
+                    elif action == "lives_inf":
+                        settings.toggle_infinite_lives()
+                    elif action == "ammo":
+                        settings.toggle_infinite_ammo()
                     elif action == "sound":
                         settings.toggle_sound()
                         game_renderer.set_sound_enabled(settings.sound)
                     elif action == "back":
-                        menu.screen = "main"
-                        active_screen = "main"
+                        if active_screen == "lives":
+                            active_screen = show_screen(menu, "options")
+                        else:
+                            active_screen = show_screen(menu, "main")
                     elif action == "quit":
                         running = False
 
@@ -164,7 +181,7 @@ def main():
                 elif paused:
                     game_renderer.draw_paused()
             else:
-                game_renderer.draw_menu(menu.screen, buttons)
+                game_renderer.draw_menu(menu.screen, buttons, settings)
 
             if aim:
                 game_renderer.draw_crosshair(*aim)

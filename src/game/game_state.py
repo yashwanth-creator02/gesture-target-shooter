@@ -103,9 +103,9 @@ class GameState:
                         self.score += min(self.combo, const.MAX_COMBO)
                     break  # One bullet can only hit one target
 
-        # 3. Escaped targets cost a life
+        # 3. Escaped targets cost a life (None lives means infinite)
         escaped = sum(1 for t in self.targets if not t.hit and t.is_off_screen())
-        if escaped:
+        if escaped and self.lives is not None:
             self.lives = max(0, self.lives - escaped)
             if self.lives == 0:
                 self.game_over = True
