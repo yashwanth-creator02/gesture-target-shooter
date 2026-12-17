@@ -24,28 +24,30 @@ class Renderer:
         self.font = pygame.font.SysFont("Arial", 32, bold=True)
         self.big_font = pygame.font.SysFont("Arial", 64, bold=True)
 
-        # Optional audio initialization based on global settings
+        # Load sound effects once; the Options menu toggles playback
+        self.sound_enabled = const.ENABLE_SOUND
         self.shoot_sound = None
         self.hit_sound = None
-        if const.ENABLE_SOUND:
-            try:
-                pygame.mixer.init()
-                # Load sound effects; fails gracefully if files are missing
-                self.shoot_sound = pygame.mixer.Sound(str(SOUND_DIR / "shoot.wav"))
-                self.hit_sound = pygame.mixer.Sound(str(SOUND_DIR / "hit.wav"))
-            except (pygame.error, OSError):
-                # Disable sounds if initialization fails
-                self.shoot_sound = None
-                self.hit_sound = None
+        try:
+            pygame.mixer.init()
+            self.shoot_sound = pygame.mixer.Sound(str(SOUND_DIR / "shoot.wav"))
+            self.hit_sound = pygame.mixer.Sound(str(SOUND_DIR / "hit.wav"))
+        except (pygame.error, OSError):
+            # Disable sounds if initialization fails
+            self.shoot_sound = None
+            self.hit_sound = None
+
+    def set_sound_enabled(self, enabled):
+        self.sound_enabled = enabled
 
     def play_shoot(self):
         """Triggers the shooting sound effect."""
-        if self.shoot_sound:
+        if self.sound_enabled and self.shoot_sound:
             self.shoot_sound.play()
 
     def play_hit(self):
         """Triggers the target impact sound effect."""
-        if self.hit_sound:
+        if self.sound_enabled and self.hit_sound:
             self.hit_sound.play()
 
     def clear(self):
@@ -103,6 +105,19 @@ class Renderer:
             f"Score: {score}   Best: {high_score}", self.font, 290, center=True
         )
         self._draw_text("Press SPACE to restart", self.font, 340, center=True)
+
+    def draw_menu(self, screen, buttons):
+        title = "GESTURE TARGET SHOOTER" if screen == "main" else "OPTIONS"
+        self._draw_text(title, self.font if screen == "main" else self.big_font, 120, center=True)
+        for b in buttons:
+            fill = const.BUTTON_FILL_HOVER if b.hover else const.BUTTON_FILL
+            pygame.draw.rect(self.screen, fill, b.rect)
+            pygame.draw.rect(self.screen, const.BUTTON_BORDER, b.rect, 2)
+            label = self.font.render(b.label, True, const.TEXT_COLOR)
+            self.screen.blit(label, label.get_rect(center=b.rect.center))
+        self._draw_text(
+            "Point and pinch over a button to tap", self.font, const.SCREEN_HEIGHT - 50, center=True
+        )
 
     def present(self):
         """Updates the full display surface to the screen."""

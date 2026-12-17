@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import utils.constants as const
 from game.bullet import Bullet
 from game.game_state import GameState
+from game.settings import Settings
 from game.spawner import Spawner
 from game.target import Target
 from physics.motion import move_up
@@ -151,6 +152,42 @@ class SpawnerTest(unittest.TestCase):
         fast = Spawner()
         self.assertIsNotNone(fast.update(const.MIN_SPAWN_RATE, score=1000))
         self.assertIsNone(slow.update(const.MIN_SPAWN_RATE * 0.9))
+
+
+class SettingsTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self._tmp.name) / "settings.json"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_defaults(self):
+        settings = Settings(self.path)
+        self.assertEqual(settings.lives, const.START_LIVES)
+        self.assertTrue(settings.sound)
+
+    def test_lives_cycle_wraps_within_bounds(self):
+        settings = Settings(self.path)
+        seen = set()
+        for _ in range(const.MAX_LIVES):
+            settings.cycle_lives()
+            seen.add(settings.lives)
+        self.assertEqual(seen, set(range(const.MIN_LIVES, const.MAX_LIVES + 1)))
+        self.assertEqual(settings.lives, const.START_LIVES)
+
+    def test_settings_persist(self):
+        settings = Settings(self.path)
+        settings.cycle_lives()
+        settings.toggle_sound()
+        loaded = Settings(self.path)
+        self.assertEqual(loaded.lives, settings.lives)
+        self.assertEqual(loaded.sound, settings.sound)
+
+    def test_reset_uses_selected_lives(self):
+        game = GameState(self.path.parent / "highscore.json")
+        game.reset(5)
+        self.assertEqual(game.lives, 5)
 
 
 class MathTest(unittest.TestCase):

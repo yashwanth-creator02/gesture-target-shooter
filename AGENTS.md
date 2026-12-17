@@ -7,7 +7,8 @@ Desktop game: aim and shoot targets with hand gestures via webcam. Python 3.10, 
 - Tests: `python -m unittest discover -s tests` (headless, covers collision/scoring/spawner/math). `test/` is gitignored scratch scripts, not a test suite.
 - Flow: input tracker (`hand_tracker`, or `mouse_tracker` fallback with the same `{aim, shoot, reload}` contract) -> `map_to_screen` -> `Bullet` (ammo in `main.py`) -> `GameState.update(dt)` (move, collide, combo score, lives, game over, cleanup) -> `Renderer`.
 - Spawner takes `score` to ramp spawn rate and target speed; target kinds (`normal`, `fast`, `armored`, `zigzag`) are configured in `TARGET_KINDS`.
-- Game over -> `SPACE` calls `GameState.reset()` and `Spawner.reset()`. High score persists in `highscore.json` (gitignored).
+- Screens: `main`/`options` menus (`rendering/menu.py`, point+pinch tap) -> `playing`. Options (`game/settings.py`) hold lives (1-5) and sound on/off, persisted in `settings.json`.
+- Game over -> `SPACE` calls `GameState.reset(lives)` and `Spawner.reset()`. High score persists in `highscore.json` (gitignored).
 - Tuning lives in `src/utils/constants.py`.
 - Movement: targets and bullets both move up (negative Y) via `physics/motion.py`.
 - Assets resolved from the repo root: `assets/sounds/*.wav`.
