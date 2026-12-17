@@ -22,6 +22,7 @@ class Renderer:
         # Initialize the font module and define the HUD text style
         pygame.font.init()
         self.font = pygame.font.SysFont("Arial", 32, bold=True)
+        self.big_font = pygame.font.SysFont("Arial", 64, bold=True)
 
         # Optional audio initialization based on global settings
         self.shoot_sound = None
@@ -57,19 +58,8 @@ class Renderer:
         render it with a visual feedback effect.
         """
         for t in targets:
-            if t.hit:
-                # Visual Feedback: Draw a bright white circle to simulate a flash
-                pygame.draw.circle(
-                    self.screen,
-                    (255, 255, 255),  # Pure White flash
-                    (int(t.x), int(t.y)),
-                    t.size,
-                )
-            else:
-                # Normal Rendering using the standard target color
-                pygame.draw.circle(
-                    self.screen, const.TARGET_COLOR, (int(t.x), int(t.y)), t.size
-                )
+            color = const.FLASH_COLOR if t.hit else t.color
+            pygame.draw.circle(self.screen, color, (int(t.x), int(t.y)), t.size)
 
     def draw_crosshair(self, x, y):
         """Renders the crosshair at the specified screen coordinates."""
@@ -82,16 +72,37 @@ class Renderer:
                 self.screen, const.BULLET_COLOR, (int(b.x), int(b.y)), b.size
             )
 
-    def draw_score(self, score):
-        """
-        Renders the current score to the top-left of the screen.
-        """
-        # 1. Create a text surface (text, antialias, color)
-        score_str = f"Score: {score}"
-        text_surface = self.font.render(score_str, True, (255, 255, 255))
+    def _draw_text(self, text, font, y, center=False):
+        surface = font.render(text, True, const.TEXT_COLOR)
+        if center:
+            self.screen.blit(
+                surface, surface.get_rect(center=(const.SCREEN_WIDTH // 2, y))
+            )
+        else:
+            self.screen.blit(surface, (20, y))
 
-        # 2. Draw (blit) the surface onto the screen at (x, y) coordinates
-        self.screen.blit(text_surface, (20, 20))
+    def draw_hud(self, score, high_score, lives, ammo, combo):
+        """Renders score, best score, lives, ammo and combo."""
+        self._draw_text(f"Score: {score}", self.font, 15)
+        self._draw_text(f"Best: {high_score}  Lives: {lives}", self.font, 55)
+        ammo_text = f"Ammo: {ammo}/{const.MAG_SIZE}  (open palm to reload)"
+        self._draw_text(ammo_text, self.font, const.SCREEN_HEIGHT - 40)
+        if combo > 1:
+            self._draw_text(
+                f"Combo x{min(combo, const.MAX_COMBO)}",
+                self.font,
+                const.SCREEN_HEIGHT - 80,
+            )
+
+    def draw_paused(self):
+        self._draw_text("PAUSED - show your hand", self.font, 280, center=True)
+
+    def draw_game_over(self, score, high_score):
+        self._draw_text("GAME OVER", self.big_font, 200, center=True)
+        self._draw_text(
+            f"Score: {score}   Best: {high_score}", self.font, 290, center=True
+        )
+        self._draw_text("Press SPACE to restart", self.font, 340, center=True)
 
     def present(self):
         """Updates the full display surface to the screen."""

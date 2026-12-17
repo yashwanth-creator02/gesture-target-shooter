@@ -9,10 +9,15 @@ This project was built **from scratch for learning, architecture practice, and p
 
 ## 🕹️ Gameplay Overview
 
-* Move your **index finger** to aim (tracked via webcam)
-* **Pinch gesture** (index + thumb) fires a bullet
-* Targets spawn from the bottom and move upward
-* Hitting a target increases your score
+* Move your **index finger** to aim (tracked via webcam, smoothed to cut jitter)
+* **Pinch gesture** (index + thumb) fires a bullet; the magazine holds 6 shots
+* **Open palm** reloads the magazine
+* Targets spawn from the bottom and move upward: normal, fast, armored (two hits) and zigzag
+* Hitting a target increases your score; quick consecutive kills build a combo multiplier
+* Escaped targets cost a life; lose all 3 lives and it is game over
+* Spawn rate and target speed ramp up as your score grows
+* Best score is saved to `highscore.json`
+* No webcam? The game falls back to the mouse (left click shoots, right click reloads)
 * Visual + sound feedback on hit and shoot
 
 Think *Fruit Ninja-style interaction*, but with **gesture-based shooting instead of slicing**.
@@ -42,7 +47,8 @@ gesture-target-shooter/
 │   ├── main.py                # Application entry point & game loop
 │   │
 │   ├── input/
-│   │   └── hand_tracker.py    # Webcam + MediaPipe input abstraction
+│   │   ├── hand_tracker.py    # Webcam + MediaPipe input abstraction
+│   │   └── mouse_tracker.py   # Mouse fallback input
 │   │
 │   ├── game/
 │   │   ├── game_state.py      # Core game logic & collision handling
@@ -67,6 +73,8 @@ gesture-target-shooter/
 │       ├── shoot.wav
 │       └── hit.wav
 │
+├── tests/
+│   └── test_game.py           # Headless logic tests
 ├── requirements.txt
 └── README.md
 ```
@@ -116,11 +124,15 @@ python -m unittest discover -s tests
 
 ## 🖐️ Controls
 
-| Action | Gesture             |
-| ------ | ------------------- |
-| Aim    | Move index finger   |
-| Shoot  | Pinch index + thumb |
-| Quit   | Close window or Esc |
+| Action  | Gesture             |
+| ------- | ------------------- |
+| Aim     | Move index finger   |
+| Shoot   | Pinch index + thumb |
+| Reload  | Open palm           |
+| Restart | Space (on game over) |
+| Quit    | Close window or Esc |
+
+Without a webcam the game falls back to mouse input: left click shoots, right click reloads.
 
 ---
 

@@ -233,3 +233,4 @@ Thumbs.db
 *.avi
 # Random Files
 test/
+highscore.json
