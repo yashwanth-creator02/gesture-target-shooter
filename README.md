@@ -9,6 +9,8 @@ This project was built **from scratch for learning, architecture practice, and p
 
 ## 🕹️ Gameplay Overview
 
+* Starting screen with **Play Game / Options / Quit**, navigated with the same hand (point and pinch to tap)
+* **Options**: set starting lives (1-5) and toggle sound on/off; saved to `settings.json`
 * Move your **index finger** to aim (tracked via webcam, smoothed to cut jitter)
 * **Pinch gesture** (index + thumb) fires a bullet; the magazine holds 6 shots
 * **Open palm** reloads the magazine
@@ -50,6 +52,8 @@ gesture-target-shooter/
 │   │   ├── hand_tracker.py    # Webcam + MediaPipe input abstraction
 │   │   └── mouse_tracker.py   # Mouse fallback input
 │   │
+│   ├── game/settings.py       # Lives and sound options (persisted)
+│   │
 │   ├── game/
 │   │   ├── game_state.py      # Core game logic & collision handling
 │   │   ├── target.py          # Target entity
@@ -61,7 +65,8 @@ gesture-target-shooter/
 │   │
 │   ├── rendering/
 │   │   ├── renderer.py        # Drawing & sound playback
-│   │   └── crosshair.py       # Crosshair rendering
+│   │   ├── crosshair.py       # Crosshair rendering
+│   │   └── menu.py            # Menu buttons and hit testing
 │   │
 │   └── utils/
 │       ├── constants.py       # Global configuration & tuning
@@ -124,15 +129,17 @@ python -m unittest discover -s tests
 
 ## 🖐️ Controls
 
-| Action  | Gesture             |
-| ------- | ------------------- |
-| Aim     | Move index finger   |
-| Shoot   | Pinch index + thumb |
-| Reload  | Open palm           |
+| Action  | Gesture / key        |
+| ------- | -------------------- |
+| Aim     | Move index finger    |
+| Shoot   | Pinch index + thumb  |
+| Tap menu button | Pinch while hovering |
+| Reload  | Open palm            |
 | Restart | Space (on game over) |
-| Quit    | Close window or Esc |
+| Back (options) | Esc          |
+| Quit    | Close window or Esc  |
 
-Without a webcam the game falls back to mouse input: left click shoots, right click reloads.
+Without a webcam the game falls back to mouse input: left click shoots and taps buttons, right click reloads.
 
 ---
 

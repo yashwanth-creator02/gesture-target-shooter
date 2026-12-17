@@ -14,6 +14,13 @@ BULLET_COLOR = (255, 255, 0)  # Yellow
 TEXT_COLOR = (255, 255, 255)
 FLASH_COLOR = (255, 255, 255)
 
+# --- Menu Buttons ---
+BUTTON_WIDTH = 300
+BUTTON_HEIGHT = 56
+BUTTON_FILL = (30, 30, 35)
+BUTTON_FILL_HOVER = (75, 75, 90)
+BUTTON_BORDER = (200, 200, 200)
+
 # --- Gameplay Settings ---
 # Time interval (in seconds) that the Spawner waits before creating a new target
 SPAWN_RATE = 1.5
@@ -37,6 +44,8 @@ ZIGZAG_FREQUENCY = 4.0  # Radians per second
 
 # --- Lives, Combo & Scoring ---
 START_LIVES = 3
+MIN_LIVES = 1
+MAX_LIVES = 5
 COMBO_WINDOW = 1.5  # Seconds between kills to keep a combo alive
 MAX_COMBO = 5
 

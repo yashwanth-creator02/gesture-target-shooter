@@ -7,9 +7,11 @@ import pygame
 import utils.constants as const
 from game.bullet import Bullet
 from game.game_state import GameState
+from game.settings import Settings
 from game.spawner import Spawner
 from input.hand_tracker import HandTracker
 from input.mouse_tracker import MouseTracker
+from rendering.menu import Menu
 from rendering.renderer import Renderer
 
 
@@ -22,6 +24,13 @@ def map_to_screen(nx, ny):
     ny = max(0.0, min(1.0, ny))
     # Scaling normalized MediaPipe values to the actual pixel dimensions of the window
     return nx * const.SCREEN_WIDTH, ny * const.SCREEN_HEIGHT
+
+
+def start_run(gameState, spawner, lives):
+    """Reset the world for a fresh run; returns the starting ammo count."""
+    gameState.reset(lives)
+    spawner.reset()
+    return const.MAG_SIZE
 
 
 def main():
@@ -41,11 +50,15 @@ def main():
     except RuntimeError:
         tracker = MouseTracker()
         print("Webcam unavailable: using mouse fallback (left = shoot, right = reload).")
+    settings = Settings()
     gameState = GameState()
     spawner = Spawner()
     game_renderer = Renderer(screen)
+    game_renderer.set_sound_enabled(settings.sound)
+    menu = Menu()
 
-    # State variables to manage shooting logic and the game loop
+    # "main"/"options" show the menu; "playing" runs the game
+    active_screen = "main"
     prev_shoot = False
     ammo = const.MAG_SIZE
     hand_lost_time = 0.0
@@ -59,11 +72,13 @@ def main():
                     running = False
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
-                        running = False
-                    elif event.key == pygame.K_SPACE and gameState.game_over:
-                        gameState.reset()
-                        spawner.reset()
-                        ammo = const.MAG_SIZE
+                        if active_screen == "options":
+                            menu.screen = "main"
+                            active_screen = "main"
+                        else:
+                            running = False
+                    elif event.key == pygame.K_SPACE and active_screen == "playing" and gameState.game_over:
+                        ammo = start_run(gameState, spawner, settings.lives)
                         prev_shoot = False
 
             # Calculate Delta Time (seconds since last frame)
@@ -72,64 +87,87 @@ def main():
 
             # Process Hand Input: Capture frame and detect landmarks
             input_state = tracker.get_input()
+            aim = map_to_screen(*input_state["aim"]) if input_state else None
+            tap_now = False
 
-            paused = False
-            aim = None
             if input_state:
                 hand_lost_time = 0.0
-                aim = map_to_screen(*input_state["aim"])
-
-                # Handle User Input and Shooting Logic
-                if not gameState.game_over:
-                    if input_state["reload"]:
-                        ammo = const.MAG_SIZE
-
-                    shoot_now = input_state["shoot"]
-                    # "Rising Edge" Detection: Only fire a bullet when the pinch first happens
-                    # This prevents rapid-fire "machine gun" behavior from a single pinch
-                    if shoot_now and not prev_shoot and ammo > 0:
-                        gameState.add_bullet(Bullet(*aim))
-                        ammo -= 1
-                        game_renderer.play_shoot()
-                    prev_shoot = shoot_now
-                else:
-                    prev_shoot = False
+                shoot_now = input_state["shoot"]
+                # "Rising Edge" Detection: one tap/fire per pinch
+                tap_now = shoot_now and not prev_shoot
+                prev_shoot = shoot_now
             else:
                 # Reset trigger state if hand is lost to prevent firing when hand reappears
                 prev_shoot = False
                 hand_lost_time += dt
-                paused = hand_lost_time >= const.PAUSE_HAND_LOSS
 
-            if not gameState.game_over and not paused:
-                # Handle Spawning: Check if it's time to generate a new target
-                new_target = spawner.update(dt, gameState.score)
-                if new_target:
-                    gameState.add_target(new_target)
+            paused = input_state is None and hand_lost_time >= const.PAUSE_HAND_LOSS
 
-                # Update Game World Logic: Move entities and check for collisions
-                hit_occurred = gameState.update(dt)
-                if hit_occurred:
-                    game_renderer.play_hit()
+            if active_screen == "playing":
+                if input_state and not gameState.game_over:
+                    if input_state["reload"]:
+                        ammo = const.MAG_SIZE
+                    if tap_now and ammo > 0:
+                        gameState.add_bullet(Bullet(*aim))
+                        ammo -= 1
+                        game_renderer.play_shoot()
+
+                if not gameState.game_over and not paused:
+                    # Handle Spawning: Check if it's time to generate a new target
+                    new_target = spawner.update(dt, gameState.score)
+                    if new_target:
+                        gameState.add_target(new_target)
+
+                    # Update Game World Logic: Move entities and check for collisions
+                    hit_occurred = gameState.update(dt)
+                    if hit_occurred:
+                        game_renderer.play_hit()
+            else:
+                # Menu screens: highlight the hovered button and tap it on pinch
+                buttons = menu.buttons(settings)
+                hovered = menu.hover(buttons, aim)
+                if tap_now and hovered:
+                    action = hovered.action
+                    if action == "play":
+                        active_screen = "playing"
+                        ammo = start_run(gameState, spawner, settings.lives)
+                    elif action == "options":
+                        menu.screen = "options"
+                        active_screen = "options"
+                    elif action == "lives":
+                        settings.cycle_lives()
+                    elif action == "sound":
+                        settings.toggle_sound()
+                        game_renderer.set_sound_enabled(settings.sound)
+                    elif action == "back":
+                        menu.screen = "main"
+                        active_screen = "main"
+                    elif action == "quit":
+                        running = False
 
             # Rendering Phase: Start with a clean slate
             game_renderer.clear()
 
-            # Draw game objects: Render targets, bullets, and the UI
-            game_renderer.draw_targets(gameState.targets)
-            game_renderer.draw_bullets(gameState.bullets)
+            if active_screen == "playing":
+                # Draw game objects: Render targets, bullets, and the UI
+                game_renderer.draw_targets(gameState.targets)
+                game_renderer.draw_bullets(gameState.bullets)
+                game_renderer.draw_hud(
+                    gameState.score,
+                    gameState.high_score,
+                    gameState.lives,
+                    ammo,
+                    gameState.combo,
+                )
+                if gameState.game_over:
+                    game_renderer.draw_game_over(gameState.score, gameState.high_score)
+                elif paused:
+                    game_renderer.draw_paused()
+            else:
+                game_renderer.draw_menu(menu.screen, buttons)
+
             if aim:
                 game_renderer.draw_crosshair(*aim)
-            game_renderer.draw_hud(
-                gameState.score,
-                gameState.high_score,
-                gameState.lives,
-                ammo,
-                gameState.combo,
-            )
-            if gameState.game_over:
-                game_renderer.draw_game_over(gameState.score, gameState.high_score)
-            elif paused:
-                game_renderer.draw_paused()
 
             # Swap buffers to display the newly rendered frame
             game_renderer.present()

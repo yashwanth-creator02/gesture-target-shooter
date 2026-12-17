@@ -25,12 +25,12 @@ class GameState:
         self.high_score = self._load_high_score()
         self.reset()
 
-    def reset(self):
+    def reset(self, lives=const.START_LIVES):
         """Start a fresh run; the high score survives."""
         self.targets = []
         self.bullets = []
         self.score = 0
-        self.lives = const.START_LIVES
+        self.lives = lives
         self.combo = 0
         self.last_hit_time = -const.COMBO_WINDOW
         self.time = 0.0
