@@ -54,20 +54,15 @@ class HandTracker:
         selected_hand = hands_landmarks[0]
         return selected_hand
 
-    def _is_shooting(self, index_tip, thumb_tip) -> bool:
+    def _is_shooting(self, index_tip, thumb_tip, aspect=1.0) -> bool:
         """
         Detect pinch gesture.
         """
-        # Calculate Euclidean distance between the tips of the index finger and thumb
-        dist_x = index_tip.x - thumb_tip.x
+        # Scale x by the frame aspect ratio so normalized coords form a real circle
+        dist_x = (index_tip.x - thumb_tip.x) * aspect
         dist_y = index_tip.y - thumb_tip.y
-        dist = math.sqrt(dist_x**2 + dist_y**2)
-
-        # A "shoot" is triggered if the distance falls below the defined threshold
-        if dist < const.PINCH_THRESHOLD:
-            return True
-
-        return False
+        dist = math.hypot(dist_x, dist_y)
+        return dist < const.PINCH_THRESHOLD
 
     def get_input(self):
         """
@@ -84,48 +79,55 @@ class HandTracker:
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         result = self.hands.process(rgb_frame)
 
-        # Return early if no hands are visible in the frame
-        if not result.multi_hand_landmarks:
-            return None
-
-        # Focus on a single hand to determine aim and shooting state
-        active_hand = self._select_active_hand(result.multi_hand_landmarks)
-        # Landmark 8 is the Index Finger Tip, Landmark 4 is the Thumb Tip
-        index_tip = active_hand.landmark[8]
-        thumb_tip = active_hand.landmark[4]
-
-        # 2. Extract pixel coordinates for drawing (denormalizing MediaPipe 0.0-1.0 values)
         h, w, _ = frame.shape
-        x_i, y_i = int(index_tip.x * w), int(index_tip.y * h)
-        x_t, y_t = int(thumb_tip.x * w), int(thumb_tip.y * h)
+        input_state = None
 
-        # 3. Draw Debugging Visuals
-        # Draw the hand skeleton and circle indicators for the tracked tips
-        self.mp_draw.draw_landmarks(frame, active_hand, self.mp_hands.HAND_CONNECTIONS)
-        cv2.circle(frame, (x_i, y_i), 8, (0, 255, 0), -1)  # Green for index
-        cv2.circle(frame, (x_t, y_t), 8, (255, 0, 0), -1)  # Blue for thumb
+        if result.multi_hand_landmarks:
+            # Focus on a single hand to determine aim and shooting state
+            active_hand = self._select_active_hand(result.multi_hand_landmarks)
+            # Landmark 8 is the Index Finger Tip, Landmark 4 is the Thumb Tip
+            index_tip = active_hand.landmark[8]
+            thumb_tip = active_hand.landmark[4]
 
-        # 4. Shooting logic
-        shoot = self._is_shooting(index_tip, thumb_tip)
-        color = (
-            (0, 0, 255) if shoot else (0, 255, 0)
-        )  # Switch to Red when pinch is detected
+            # 2. Extract pixel coordinates for drawing (denormalizing MediaPipe 0.0-1.0 values)
+            x_i, y_i = int(index_tip.x * w), int(index_tip.y * h)
+            x_t, y_t = int(thumb_tip.x * w), int(thumb_tip.y * h)
 
-        # Overlay text status on the camera feed
-        cv2.putText(
-            frame, f"SHOOT: {shoot}", (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2
-        )
+            # 3. Draw Debugging Visuals
+            # Draw the hand skeleton and circle indicators for the tracked tips
+            self.mp_draw.draw_landmarks(frame, active_hand, self.mp_hands.HAND_CONNECTIONS)
+            cv2.circle(frame, (x_i, y_i), 8, (0, 255, 0), -1)  # Green for index
+            cv2.circle(frame, (x_t, y_t), 8, (255, 0, 0), -1)  # Blue for thumb
+
+            # 4. Shooting logic
+            shoot = self._is_shooting(index_tip, thumb_tip, w / h)
+            color = (
+                (0, 0, 255) if shoot else (0, 255, 0)
+            )  # Switch to Red when pinch is detected
+
+            # Overlay text status on the camera feed
+            cv2.putText(
+                frame,
+                f"SHOOT: {shoot}",
+                (50, 50),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1,
+                color,
+                2,
+            )
+
+            # Aim with the index finger tip: it stays steady while the thumb closes
+            input_state = {
+                "aim": (index_tip.x, index_tip.y),
+                "shoot": shoot,
+            }
 
         # Display the debug window if enabled in the project constants
         if const.ENABLE_DEBUG_CAM:
             cv2.imshow("Raw Camera Feed", frame)
             cv2.waitKey(1)
 
-        # Return data using thumb_tip coordinates as the "aim" point
-        return {
-            "aim": (thumb_tip.x, thumb_tip.y),
-            "shoot": shoot,
-        }
+        return input_state
 
     def release(self):
         """
@@ -135,4 +137,3 @@ class HandTracker:
         self.cap.release()
         # Ensure any open OpenCV preview windows are closed
         cv2.destroyAllWindows()
-        pass

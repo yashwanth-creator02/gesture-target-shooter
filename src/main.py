@@ -50,6 +50,8 @@ def main():
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    running = False
 
             # Calculate Delta Time (seconds since last frame)
             # tick(60) limits the game to 60 FPS
@@ -73,9 +75,7 @@ def main():
 
             # Draw game objects: Render targets, bullets, and the UI
             game_renderer.draw_targets(gameState.targets)
-            # Ensure your renderer has this method to see the shots!
-            if hasattr(game_renderer, "draw_bullets"):
-                game_renderer.draw_bullets(gameState.bullets)
+            game_renderer.draw_bullets(gameState.bullets)
             game_renderer.draw_score(gameState.score)
 
             # Handle User Input and Shooting Logic
@@ -89,8 +89,7 @@ def main():
                     bullet = Bullet(cx, cy)
                     gameState.add_bullet(bullet)
 
-                    if hasattr(game_renderer, "play_shoot"):
-                        game_renderer.play_shoot()
+                    game_renderer.play_shoot()
 
                 # Update the previous state for the next frame's comparison
                 prev_shoot = shoot_now
