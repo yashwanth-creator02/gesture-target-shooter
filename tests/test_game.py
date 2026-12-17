@@ -167,27 +167,51 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(settings.lives, const.START_LIVES)
         self.assertTrue(settings.sound)
 
-    def test_lives_cycle_wraps_within_bounds(self):
+    def test_lives_step_and_clamp(self):
         settings = Settings(self.path)
-        seen = set()
-        for _ in range(const.MAX_LIVES):
-            settings.cycle_lives()
-            seen.add(settings.lives)
-        self.assertEqual(seen, set(range(const.MIN_LIVES, const.MAX_LIVES + 1)))
+        settings.lives_up()
+        self.assertEqual(settings.lives, const.START_LIVES + 1)
+        for _ in range(10):
+            settings.lives_up()
+        self.assertEqual(settings.lives, const.MAX_LIVES)
+        for _ in range(10):
+            settings.lives_down()
+        self.assertEqual(settings.lives, const.MIN_LIVES)
+
+    def test_infinite_lives_toggle(self):
+        settings = Settings(self.path)
+        settings.toggle_infinite_lives()
+        self.assertIsNone(settings.lives)
+        settings.lives_up()
+        self.assertEqual(settings.lives, const.MIN_LIVES)
+        settings.toggle_infinite_lives()
+        self.assertIsNone(settings.lives)
+        settings.toggle_infinite_lives()
         self.assertEqual(settings.lives, const.START_LIVES)
 
     def test_settings_persist(self):
         settings = Settings(self.path)
-        settings.cycle_lives()
+        settings.toggle_infinite_lives()
         settings.toggle_sound()
+        settings.toggle_infinite_ammo()
         loaded = Settings(self.path)
-        self.assertEqual(loaded.lives, settings.lives)
+        self.assertIsNone(loaded.lives)
         self.assertEqual(loaded.sound, settings.sound)
+        self.assertTrue(loaded.infinite_ammo)
 
     def test_reset_uses_selected_lives(self):
         game = GameState(self.path.parent / "highscore.json")
         game.reset(5)
         self.assertEqual(game.lives, 5)
+
+    def test_infinite_lives_never_game_over(self):
+        game = GameState(self.path.parent / "highscore.json")
+        game.reset(None)
+        for _ in range(10):
+            game.add_target(Target(400, -100))
+            game.update(1 / 60)
+        self.assertIsNone(game.lives)
+        self.assertFalse(game.game_over)
 
 
 class MathTest(unittest.TestCase):

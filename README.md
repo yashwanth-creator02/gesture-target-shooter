@@ -10,7 +10,7 @@ This project was built **from scratch for learning, architecture practice, and p
 ## 🕹️ Gameplay Overview
 
 * Starting screen with **Play Game / Options / Quit**, navigated with the same hand (point and pinch to tap)
-* **Options**: set starting lives (1-5) and toggle sound on/off; saved to `settings.json`
+* **Options**: set starting lives (1-5 or infinite via the Lives popup: Up / Down / Infinity), toggle infinite ammo and sound on/off; saved to `settings.json`
 * Move your **index finger** to aim (tracked via webcam, smoothed to cut jitter)
 * **Pinch gesture** (index + thumb) fires a bullet; the magazine holds 6 shots
 * **Open palm** reloads the magazine

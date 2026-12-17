@@ -12,7 +12,7 @@
 | `src/input/hand_tracker.py` | Webcam capture, MediaPipe hands, pinch (shoot), open palm (reload), aim smoothing. |
 | `src/input/mouse_tracker.py` | Mouse fallback input (left shoot, right reload). |
 | `src/game/game_state.py` | Entity lists, movement, collision, combo score, lives, game over, high score persistence. |
-| `src/game/settings.py` | User options (lives 1-5, sound on/off), persisted to `settings.json`. |
+| `src/game/settings.py` | User options (lives 1-5 or infinite, infinite ammo, sound on/off), persisted to `settings.json`. |
 | `src/game/target.py` | Target entity: kind (normal/fast/armored/zigzag), hp, movement, hit timer. |
 | `src/game/bullet.py` | Bullet entity: upward movement, off-screen check. |
 | `src/game/spawner.py` | Timed random target spawning with score-based difficulty ramp. |

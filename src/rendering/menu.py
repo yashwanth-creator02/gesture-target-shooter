@@ -30,11 +30,25 @@ class Menu:
                 Button("Options", 340, "options"),
                 Button("Quit", 420, "quit"),
             ]
+        if self.screen == "lives":
+            return [
+                Button("Up", 200, "lives_up"),
+                Button("Down", 280, "lives_down"),
+                Button(
+                    "Infinity" if settings.lives is not None else "Finite",
+                    360,
+                    "lives_inf",
+                ),
+                Button("Done", 440, "back"),
+            ]
         sound = "ON" if settings.sound else "OFF"
+        lives = "INF" if settings.lives is None else settings.lives
+        ammo = "INF" if settings.infinite_ammo else const.MAG_SIZE
         return [
-            Button(f"Lives: {settings.lives}", 220, "lives"),
-            Button(f"Sound: {sound}", 300, "sound"),
-            Button("Back", 380, "back"),
+            Button(f"Lives: {lives}", 180, "lives"),
+            Button(f"Ammo: {ammo}", 260, "ammo"),
+            Button(f"Sound: {sound}", 340, "sound"),
+            Button("Back", 420, "back"),
         ]
 
     def hover(self, buttons, aim):

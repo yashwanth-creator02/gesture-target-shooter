@@ -85,10 +85,19 @@ class Renderer:
 
     def draw_hud(self, score, high_score, lives, ammo, combo):
         """Renders score, best score, lives, ammo and combo."""
+        lives_text = "INF" if lives is None else lives
         self._draw_text(f"Score: {score}", self.font, 15)
-        self._draw_text(f"Best: {high_score}  Lives: {lives}", self.font, 55)
-        ammo_text = f"Ammo: {ammo}/{const.MAG_SIZE}  (open palm to reload)"
-        self._draw_text(ammo_text, self.font, const.SCREEN_HEIGHT - 40)
+        self._draw_text(f"Best: {high_score}  Lives: {lives_text}", self.font, 55)
+        ammo_text = (
+            "Ammo: INF"
+            if ammo is None
+            else f"Ammo: {ammo}/{const.MAG_SIZE}"
+        )
+        self._draw_text(
+            f"{ammo_text}  (open palm to reload)",
+            self.font,
+            const.SCREEN_HEIGHT - 40,
+        )
         if combo > 1:
             self._draw_text(
                 f"Combo x{min(combo, const.MAX_COMBO)}",
@@ -106,9 +115,15 @@ class Renderer:
         )
         self._draw_text("Press SPACE to restart", self.font, 340, center=True)
 
-    def draw_menu(self, screen, buttons):
-        title = "GESTURE TARGET SHOOTER" if screen == "main" else "OPTIONS"
-        self._draw_text(title, self.font if screen == "main" else self.big_font, 120, center=True)
+    def draw_menu(self, screen, buttons, settings=None):
+        if screen == "main":
+            title = "GESTURE TARGET SHOOTER"
+        elif screen == "lives":
+            value = "INF" if settings and settings.lives is None else settings.lives
+            title = f"Lives: {value}"
+        else:
+            title = "OPTIONS"
+        self._draw_text(title, self.font if screen == "main" else self.big_font, 110, center=True)
         for b in buttons:
             fill = const.BUTTON_FILL_HOVER if b.hover else const.BUTTON_FILL
             pygame.draw.rect(self.screen, fill, b.rect)
