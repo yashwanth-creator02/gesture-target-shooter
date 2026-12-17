@@ -9,7 +9,7 @@ This project was built **from scratch for learning, architecture practice, and p
 
 ## 🕹️ Gameplay Overview
 
-* Move your **thumb finger** to aim (tracked via webcam)
+* Move your **index finger** to aim (tracked via webcam)
 * **Pinch gesture** (index + thumb) fires a bullet
 * Targets spawn from the bottom and move upward
 * Hitting a target increases your score
@@ -106,6 +106,12 @@ python src/main.py
 
 > ⚠️ Make sure a webcam is connected.
 
+### 3️⃣ Run the tests
+
+```bash
+python -m unittest discover -s tests
+```
+
 ---
 
 ## 🖐️ Controls
@@ -114,7 +120,7 @@ python src/main.py
 | ------ | ------------------- |
 | Aim    | Move index finger   |
 | Shoot  | Pinch index + thumb |
-| Quit   | Close window        |
+| Quit   | Close window or Esc |
 
 ---
 

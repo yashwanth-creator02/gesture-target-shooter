@@ -2,10 +2,14 @@
 Rendering system.
 """
 
+from pathlib import Path
+
 import pygame
 
 import utils.constants as const
 from rendering.crosshair import Crosshair as ch
+
+SOUND_DIR = Path(__file__).resolve().parents[2] / "assets" / "sounds"
 
 
 class Renderer:
@@ -20,13 +24,15 @@ class Renderer:
         self.font = pygame.font.SysFont("Arial", 32, bold=True)
 
         # Optional audio initialization based on global settings
+        self.shoot_sound = None
+        self.hit_sound = None
         if const.ENABLE_SOUND:
             try:
                 pygame.mixer.init()
                 # Load sound effects; fails gracefully if files are missing
-                self.shoot_sound = pygame.mixer.Sound("assets/sounds/shoot.wav")
-                self.hit_sound = pygame.mixer.Sound("assets/sounds/hit.wav")
-            except pygame.error:
+                self.shoot_sound = pygame.mixer.Sound(str(SOUND_DIR / "shoot.wav"))
+                self.hit_sound = pygame.mixer.Sound(str(SOUND_DIR / "hit.wav"))
+            except (pygame.error, OSError):
                 # Disable sounds if initialization fails
                 self.shoot_sound = None
                 self.hit_sound = None
@@ -51,9 +57,6 @@ class Renderer:
         render it with a visual feedback effect.
         """
         for t in targets:
-            # Check if the target object has a 'hit' attribute set to True
-            # We use getattr in case the Target class hasn't implemented .hit yet
-
             if t.hit:
                 # Visual Feedback: Draw a bright white circle to simulate a flash
                 pygame.draw.circle(

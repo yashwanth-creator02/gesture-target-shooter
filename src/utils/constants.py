@@ -1,3 +1,5 @@
+# src/utils/constants.py
+
 """
 Global constants for the game.
 """
@@ -24,8 +26,8 @@ TARGET_SPEED = 100  # Pixels per second
 # --- Projectile Settings ---
 # Radius of the bullet circle
 BULLET_RADIUS = 5  # Slightly larger for better visual feedback
-# Velocity of the bullet (matched to target speed for consistent physics)
-BULLET_SPEED = TARGET_SPEED  # Fast bullets feel much better than slow ones
+# Velocity of the bullet (must exceed TARGET_SPEED or bullets can never catch a target)
+BULLET_SPEED = 600
 
 # --- Input & Logic ---
 # The normalized distance (0.0 to 1.0) between fingers required to trigger a shoot action
@@ -35,4 +37,4 @@ HIT_LIFETIME = 0.05  # How long the 'flash' effect stays
 # Toggle for pygame.mixer initialization
 ENABLE_SOUND = True
 # Toggle for showing the raw OpenCV webcam feed with MediaPipe landmarks
-ENABLE_DEBUG_CAM = False
+ENABLE_DEBUG_CAM = True

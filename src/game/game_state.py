@@ -64,6 +64,7 @@ class GameState:
                     hit_bullets.add(b)  # Mark bullet for removal
                     self.score += 1  # Increment global game score
                     hit_occurred = True
+                    break  # One bullet can only score one target
 
         # 3. Filter and Cleanup
         # List comprehension is used here for efficient, in-place filtering.
