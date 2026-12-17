@@ -5,7 +5,7 @@ Responsibilities:
 - Capture webcam frames
 - Detect up to 2 hands
 - Select one active hand
-- Output normalized aim position + shoot gesture
+- Output normalized aim position + shoot and reload gestures
 """
 
 import math
@@ -40,6 +40,9 @@ class HandTracker:
         # Initialize MediaPipe drawing utilities for debug visualization
         self.mp_draw = mp.solutions.drawing_utils
 
+        # Smoothed aim position (normalized); None until a hand is seen
+        self._aim = None
+
     def _select_active_hand(self, hands_landmarks):
         """
         Select one hand from detected hands.
@@ -64,6 +67,12 @@ class HandTracker:
         dist = math.hypot(dist_x, dist_y)
         return dist < const.PINCH_THRESHOLD
 
+    def _is_open_palm(self, landmarks) -> bool:
+        """
+        Detect an open palm: all four fingers extended (tips above their middle joints).
+        """
+        return all(landmarks[tip].y < landmarks[joint].y for tip, joint in ((8, 6), (12, 10), (16, 14), (20, 18)))
+
     def get_input(self):
         """
         Process the current frame and return normalized hand tracking data.
@@ -81,31 +90,27 @@ class HandTracker:
 
         h, w, _ = frame.shape
         input_state = None
+        active_hand = self._select_active_hand(result.multi_hand_landmarks)
 
-        if result.multi_hand_landmarks:
-            # Focus on a single hand to determine aim and shooting state
-            active_hand = self._select_active_hand(result.multi_hand_landmarks)
+        if active_hand:
+            landmarks = active_hand.landmark
             # Landmark 8 is the Index Finger Tip, Landmark 4 is the Thumb Tip
-            index_tip = active_hand.landmark[8]
-            thumb_tip = active_hand.landmark[4]
+            index_tip = landmarks[8]
+            thumb_tip = landmarks[4]
 
             # 2. Extract pixel coordinates for drawing (denormalizing MediaPipe 0.0-1.0 values)
             x_i, y_i = int(index_tip.x * w), int(index_tip.y * h)
             x_t, y_t = int(thumb_tip.x * w), int(thumb_tip.y * h)
 
             # 3. Draw Debugging Visuals
-            # Draw the hand skeleton and circle indicators for the tracked tips
             self.mp_draw.draw_landmarks(frame, active_hand, self.mp_hands.HAND_CONNECTIONS)
             cv2.circle(frame, (x_i, y_i), 8, (0, 255, 0), -1)  # Green for index
             cv2.circle(frame, (x_t, y_t), 8, (255, 0, 0), -1)  # Blue for thumb
 
-            # 4. Shooting logic
+            # 4. Gesture logic
             shoot = self._is_shooting(index_tip, thumb_tip, w / h)
-            color = (
-                (0, 0, 255) if shoot else (0, 255, 0)
-            )  # Switch to Red when pinch is detected
-
-            # Overlay text status on the camera feed
+            reload_gesture = self._is_open_palm(landmarks)
+            color = (0, 0, 255) if shoot else (0, 255, 0)
             cv2.putText(
                 frame,
                 f"SHOOT: {shoot}",
@@ -116,11 +121,21 @@ class HandTracker:
                 2,
             )
 
+            # Smooth the aim so webcam jitter does not shake the crosshair
+            if self._aim is None:
+                self._aim = [index_tip.x, index_tip.y]
+            else:
+                self._aim[0] += (index_tip.x - self._aim[0]) * const.AIM_SMOOTHING
+                self._aim[1] += (index_tip.y - self._aim[1]) * const.AIM_SMOOTHING
+
             # Aim with the index finger tip: it stays steady while the thumb closes
             input_state = {
-                "aim": (index_tip.x, index_tip.y),
+                "aim": (self._aim[0], self._aim[1]),
                 "shoot": shoot,
+                "reload": reload_gesture,
             }
+        else:
+            self._aim = None
 
         # Display the debug window if enabled in the project constants
         if const.ENABLE_DEBUG_CAM:

@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -13,9 +14,21 @@ from physics.motion import move_up
 from utils.helpers import get_distance
 
 
-class GameStateTest(unittest.TestCase):
+class GameCase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.high_score_path = Path(self._tmp.name) / "highscore.json"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def new_game(self):
+        return GameState(self.high_score_path)
+
+
+class GameStateTest(GameCase):
     def test_bullet_catches_target_above_it(self):
-        game = GameState()
+        game = self.new_game()
         target = Target(400, 300)
         game.add_target(target)
         game.add_bullet(Bullet(400, 400))
@@ -25,7 +38,7 @@ class GameStateTest(unittest.TestCase):
         self.assertTrue(target.hit)
 
     def test_bullet_misses_target_beside_it(self):
-        game = GameState()
+        game = self.new_game()
         game.add_target(Target(400, 300))
         game.add_bullet(Bullet(100, 400))
         hit = any(game.update(1 / 60) for _ in range(120))
@@ -33,7 +46,7 @@ class GameStateTest(unittest.TestCase):
         self.assertEqual(game.score, 0)
 
     def test_one_bullet_scores_one_target(self):
-        game = GameState()
+        game = self.new_game()
         game.add_target(Target(400, 300))
         game.add_target(Target(400, 300))
         game.add_bullet(Bullet(400, 300))
@@ -41,13 +54,85 @@ class GameStateTest(unittest.TestCase):
         self.assertEqual(game.score, 1)
 
     def test_expired_entities_are_removed(self):
-        game = GameState()
+        game = self.new_game()
         game.add_target(Target(400, 0))
         game.add_bullet(Bullet(100, 0))
         for _ in range(240):
             game.update(1 / 60)
         self.assertEqual(game.targets, [])
         self.assertEqual(game.bullets, [])
+
+    def test_armored_target_needs_two_hits(self):
+        game = self.new_game()
+        target = Target(400, 100, "armored")
+        game.add_target(target)
+        game.add_bullet(Bullet(400, 100))
+        game.update(1 / 60)
+        self.assertEqual(game.score, 0)
+        self.assertFalse(target.hit)
+        game.add_bullet(Bullet(400, 100))
+        game.update(1 / 60)
+        self.assertEqual(game.score, 1)
+        self.assertTrue(target.hit)
+
+    def test_escaped_target_costs_a_life(self):
+        game = self.new_game()
+        game.add_target(Target(400, -100))
+        game.update(1 / 60)
+        self.assertEqual(game.lives, const.START_LIVES - 1)
+
+    def test_losing_all_lives_ends_the_game(self):
+        game = self.new_game()
+        for _ in range(const.START_LIVES):
+            game.add_target(Target(400, -100))
+            game.update(1 / 60)
+        self.assertTrue(game.game_over)
+        self.assertEqual(game.lives, 0)
+
+    def test_combo_multiplies_quick_kills(self):
+        game = self.new_game()
+        game.add_target(Target(400, 300))
+        game.add_bullet(Bullet(400, 300))
+        game.update(1 / 60)
+        game.add_target(Target(400, 300))
+        game.add_bullet(Bullet(400, 300))
+        game.update(1 / 60)
+        self.assertEqual(game.score, 1 + 2)
+
+    def test_reset_clears_run_but_keeps_high_score(self):
+        game = self.new_game()
+        game.add_target(Target(400, 300))
+        game.add_bullet(Bullet(400, 300))
+        game.update(1 / 60)
+        game.add_target(Target(400, 0))
+        game.update(1 / 60)
+        game.reset()
+        self.assertEqual(game.score, 0)
+        self.assertEqual(game.lives, const.START_LIVES)
+        self.assertFalse(game.game_over)
+        self.assertEqual(game.high_score, 1)
+
+    def test_high_score_persists_between_sessions(self):
+        game = self.new_game()
+        game.add_target(Target(400, 300))
+        game.add_bullet(Bullet(400, 300))
+        game.update(1 / 60)
+        self.assertEqual(self.new_game().high_score, 1)
+
+
+class TargetTest(unittest.TestCase):
+    def test_zigzag_changes_x(self):
+        target = Target(400, 500, "zigzag")
+        for _ in range(10):
+            target.update(1 / 60)
+        self.assertNotEqual(target.x, 400)
+
+    def test_zigzag_stays_on_screen(self):
+        target = Target(5, 500, "zigzag")
+        for _ in range(200):
+            target.update(1 / 60)
+        self.assertGreaterEqual(target.x, target.size)
+        self.assertLessEqual(target.x, const.SCREEN_WIDTH - target.size)
 
 
 class SpawnerTest(unittest.TestCase):
@@ -60,6 +145,12 @@ class SpawnerTest(unittest.TestCase):
         spawner = Spawner()
         target = spawner.update(const.SPAWN_RATE)
         self.assertEqual(target.y, const.SCREEN_HEIGHT + const.TARGET_RADIUS)
+
+    def test_higher_score_spawns_faster(self):
+        slow = Spawner()
+        fast = Spawner()
+        self.assertIsNotNone(fast.update(const.MIN_SPAWN_RATE, score=1000))
+        self.assertIsNone(slow.update(const.MIN_SPAWN_RATE * 0.9))
 
 
 class MathTest(unittest.TestCase):
